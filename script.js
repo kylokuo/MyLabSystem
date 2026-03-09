@@ -30,12 +30,6 @@ const app = {
         });
     },
 
-    // --- 新增：响应式侧边栏切换 ---
-    toggleSidebar: function() {
-        const sidebar = document.querySelector('.sidebar');
-        sidebar.classList.toggle('active');
-    },
-
     save: function() {
         localStorage.setItem(this.key, JSON.stringify(this.db));
         this.refreshCurrentView();
@@ -57,11 +51,6 @@ const app = {
         const map = { 'protocols':0, 'records':1, 'schedule':2, 'tools':3, 'stats':4 };
         const btns = document.querySelectorAll('.sidebar .nav-btn');
         if(btns[map[id]]) btns[map[id]].classList.add('active');
-
-        // 移动端优化：点击导航后自动关闭侧边栏
-        if (window.innerWidth <= 768) {
-            document.querySelector('.sidebar').classList.remove('active');
-        }
 
         this.refreshCurrentView();
     },
@@ -495,12 +484,9 @@ const app = {
         const localISOTime = (new Date(now - tzOffset)).toISOString().slice(0, 16);
         document.getElementById(id).value = localISOTime;
     },
-
-    // --- 改进版：带前端压缩的图片处理逻辑 ---
     handleImage: function(input, previewId, hiddenId) {
         const file = input.files[0];
         if (!file) return;
-
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = (e) => {
@@ -509,33 +495,18 @@ const app = {
             img.onload = () => {
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
-                
-                // 设置压缩参数：最大宽度 1000px，高度按比例缩放
-                const maxWidth = 1000;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > maxWidth) {
-                    height = (maxWidth / width) * height;
-                    width = maxWidth;
-                }
-
-                canvas.width = width;
-                canvas.height = height;
-                ctx.drawImage(img, 0, 0, width, height);
-
-                // 以 0.7 的质量压缩为 JPEG 格式
-                // 手机拍照 5-10MB 的照片通常会降至 100-200KB 左右
-                const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-                
-                document.getElementById(hiddenId).value = compressedDataUrl;
+                const maxWidth = 800;
+                const scale = maxWidth / img.width;
+                canvas.width = maxWidth;
+                canvas.height = img.height * scale;
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                document.getElementById(hiddenId).value = dataUrl;
                 const p = document.getElementById(previewId);
-                p.src = compressedDataUrl; 
-                p.style.display = 'block';
+                p.src = dataUrl; p.style.display = 'block';
             }
         }
     },
-
     showBigImg: function(src) {
         const w = window.open("");
         w.document.write(`<img src="${src}" style="max-width:100%">`);
