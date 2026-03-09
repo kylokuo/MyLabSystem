@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验室助手 V12.0 | Lab Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>🔬 Lab Pro V12.0</h2>
+        <button class="nav-btn active" onclick="app.nav('protocols')">📚 方案库 (Protocol)</button>
+        <button class="nav-btn" onclick="app.nav('records')">📓 实验记录 (Records)</button>
+        <button class="nav-btn" onclick="app.nav('schedule')">📅 实验日程 (Calendar)</button>
+        <button class="nav-btn" onclick="app.nav('tools')">🧮 计算工具 (Tools)</button>
+        <button class="nav-btn" onclick="app.nav('stats')">📊 数据统计 (Stats)</button>
+        
+        <div class="bottom-controls">
+            <p style="font-size:0.8rem; color:#aaa; margin-bottom:5px; padding-left:10px;">本地文件管理:</p>
+            <button class="nav-btn" onclick="app.exportData()">💾 导出备份 (Ctrl+S)</button>
+            <input type="file" id="importFile" hidden onchange="app.importData(this)">
+            <button class="nav-btn" onclick="document.getElementById('importFile').click()">📂 导入备份 (Import)</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <h3>My Lab</h3>
+        <div class="timer-widget">
+            <span>⏱</span>
+            <span id="timer-display">00:00:00</span>
+            <button class="btn-primary btn-sm" onclick="app.timer.toggle()" id="timer-btn">开始</button>
+            <input type="number" id="timer-input" value="30">
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="protocols" class="section">
+            <div class="card">
+                <details id="proto-details">
+                    <summary id="proto-summary">➕ 新建 / 编辑方案</summary>
+                    <div class="form-body">
+                        <input type="hidden" id="proto-id">
+                        <div class="form-row">
+                            <div style="flex:1">
+                                <label class="label-sm">实验类型</label>
+                                <input type="text" id="proto-type" list="proto-type-list" placeholder="如: 细胞培养">
+                                <datalist id="proto-type-list"></datalist>
+                            </div>
+                            <div style="flex:2">
+                                <label class="label-sm">方案名称</label>
+                                <input type="text" id="proto-title" placeholder="如: WB转膜标准流程">
+                            </div>
+                        </div>
+                        <label class="label-sm">详细步骤 (支持 Markdown: **加粗**, - 列表, `代码` 等)</label>
+                        <textarea id="proto-steps" rows="8" placeholder="# 步骤一..."></textarea>
+                        <div class="upload-row">
+                            <label>📷 插入图片：</label>
+                            <input type="file" id="proto-img-input" accept="image/*" onchange="app.handleImage(this, 'proto-img-preview', 'proto-img-base64')">
+                            <input type="hidden" id="proto-img-base64">
+                        </div>
+                        <img id="proto-img-preview" class="img-preview" style="display:none;">
+                        <div class="btn-group-right">
+                            <button class="btn-primary" onclick="app.saveProtocol()" id="proto-save-btn">保存方案</button>
+                            <button class="btn-danger" onclick="app.cancelEdit('proto')" style="display:none;" id="proto-cancel-btn">取消编辑</button>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <div id="proto-filter-container" class="filter-bar"></div>
+            <input type="text" id="proto-search" class="search-input" placeholder="🔍 搜索方案..." oninput="app.renderProtocols()">
+            <ul id="protocol-list" class="item-list"></ul>
+        </div>
+
+        <div id="records" class="section">
+            <div class="card">
+                <details id="rec-details" open>
+                    <summary id="rec-summary">✏️ 实验记录</summary>
+                    <div class="form-body">
+                        <input type="hidden" id="rec-id">
+                        <div class="form-row">
+                            <div style="flex:1">
+                                <label class="label-sm">实验时间 (补录可改)</label>
+                                <input type="datetime-local" id="rec-date">
+                            </div>
+                            <div style="flex:1">
+                                <label class="label-sm">所属项目</label>
+                                <input type="text" id="rec-project" list="proj-list" placeholder="项目名称">
+                                <datalist id="proj-list"></datalist>
+                            </div>
+                        </div>
+                        <input type="text" id="rec-title" placeholder="实验标题 (如: 测试药物A浓度梯度)">
+                        <textarea id="rec-desc" rows="4" placeholder="实验过程记录..."></textarea>
+                        <input type="text" id="rec-result" placeholder="实验结果/结论">
+                        <div class="upload-row">
+                            <label>📷 结果图片：</label>
+                            <input type="file" id="rec-img-input" accept="image/*" onchange="app.handleImage(this, 'rec-img-preview', 'rec-img-base64')">
+                            <input type="hidden" id="rec-img-base64">
+                        </div>
+                        <img id="rec-img-preview" class="img-preview" style="display:none;">
+                        <div class="btn-group-right">
+                            <button class="btn-primary" onclick="app.saveRecord()" id="rec-save-btn">提交记录</button>
+                            <button class="btn-danger" onclick="app.cancelEdit('rec')" style="display:none;" id="rec-cancel-btn">取消编辑</button>
+                        </div>
+                    </div>
+                </details>
+            </div>
+            <div id="filter-container" class="filter-bar"></div>
+            <input type="text" id="rec-search" class="search-input" placeholder="🔍 搜索记录..." oninput="app.renderRecords()">
+            <ul id="record-list" class="item-list"></ul>
+        </div>
+
+        <div id="schedule" class="section">
+            <div class="card">
+                <h3>📅 实验日程管理</h3>
+                <div class="form-row">
+                    <input type="text" id="sched-task" placeholder="事项内容 (如: 细胞换液)" style="flex:2">
+                    <input type="datetime-local" id="sched-date" style="flex:1">
+                    <button class="btn-primary" onclick="app.addSchedule()">添加</button>
+                </div>
+            </div>
+            <div id="sched-calendar-area"></div>
+        </div>
+
+        <div id="tools" class="section">
+            <div class="form-row">
+                <div class="card" style="flex:1">
+                    <h3>🧪 摩尔质量计算</h3>
+                    <input type="number" id="mw" placeholder="MW (g/mol)">
+                    <input type="number" id="conc" placeholder="浓度 (mM)">
+                    <input type="number" id="vol" placeholder="体积 (mL)">
+                    <button class="btn-primary w-100" onclick="app.calcMass()">计算质量 (g)</button>
+                    <div id="res-mass" class="calc-res">---</div>
+                </div>
+                <div class="card" style="flex:1">
+                    <h3>💧 稀释计算 (C1V1=C2V2)</h3>
+                    <input type="number" id="c1" placeholder="母液 C1">
+                    <input type="number" id="c2" placeholder="目标 C2">
+                    <input type="number" id="v2" placeholder="目标体积 V2">
+                    <button class="btn-primary w-100" onclick="app.calcDilute()">计算取液量 V1</button>
+                    <div id="res-vol" class="calc-res">---</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats" class="section">
+            <div class="card">
+                <h3>📊 实验频率热图</h3>
+                <div id="chart-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
